@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ntlakaw · نتلاقاو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+/* Idée : une appli mobile centrée (440 px max). Radar de nuit bleu Sidi Bou Saïd en vedette, bougainvillée pour les actions, murs crème pour le reste. */
+--bg:#F6F3EC;--surface:#fff;--ink:#10213F;--muted:#5E6B84;--line:#E3DED2;--soft:#EEE9DD;--me:#1B4FA8;--night:#0A2A5E;--accent:#D6336C;--on-accent:#fff;--ok:#1F8A5B;
+--display:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;--body:"IBM Plex Sans Arabic","Readex Pro",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1426;--surface:#13203A;--ink:#EEF1F8;--muted:#9DABC6;--line:#233355;--soft:#1A2947;--me:#2D5FD0;--night:#07173A;--accent:#FF6B9A;--on-accent:#2A0714;--ok:#4FD1A0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B1426;--surface:#13203A;--ink:#EEF1F8;--muted:#9DABC6;--line:#233355;--soft:#1A2947;--me:#2D5FD0;--night:#07173A;--accent:#FF6B9A;--on-accent:#2A0714;--ok:#4FD1A0;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{position:relative;display:flex;flex-direction:column;height:100%;max-width:440px;margin-inline:auto;background:var(--bg);overflow:hidden}
+@media (min-width:600px){body{padding:20px;background:var(--soft)}.app{border-radius:28px;border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(10,42,94,.5)}}
+.demo{flex:none;background:var(--night);color:#fff;font-size:.75rem;text-align:center;padding:6px 12px}
+.view{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.view.chatmode{display:flex;flex-direction:column;overflow:hidden}
+.pad{padding:20px 20px 28px}
+.center{text-align:center}
+.h2{margin:0 0 6px;font:700 1.25rem/1.3 var(--display)}
+.muted{margin:0 0 12px;color:var(--muted)}
+.note{margin:12px 0 0;font-size:.8125rem;color:var(--muted)}
+.btn{display:block;width:100%;padding:15px 18px;border:0;border-radius:14px;font:600 1rem/1.2 var(--body);text-align:center;cursor:pointer}
+.btn-main{background:var(--accent);color:var(--on-accent)}
+.btn-main:disabled{opacity:.4;cursor:not-allowed}
+.btn-alt{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn-ghost{background:none;color:var(--muted);font-weight:500;padding:12px}
+.icon{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);cursor:pointer}
+.icon svg{width:20px;height:20px}
+[dir="rtl"] .flip{transform:scaleX(-1)}
+.logo{display:flex;align-items:center;gap:10px;font:700 1.375rem/1 var(--display);letter-spacing:-.01em;direction:ltr}
+.logo.sm{font-size:1.125rem}
+.logo.sm svg{width:24px;height:24px}
+</style>
+<div class="app" id="app">
+  <div class="demo" id="demo"></div>
+  <main class="view" id="view"></main>
+  <nav class="tabs" id="tabs" hidden></nav>
+  <button class="notif" id="notif" type="button" aria-live="polite"></button>
+  <div class="toast" id="toast" role="status"></div>
+  <div id="sheet-root"></div>
+</div>
+
+<style>
+.hero{position:relative;overflow:hidden;background:var(--night);color:#fff;padding:26px 22px 30px;border-radius:0 0 30px 30px}
+.hero h1{position:relative;margin:22px 0 0;font:700 1.75rem/1.25 var(--display);text-wrap:balance}
+.hero p{position:relative;margin:12px 0 0;color:rgba(255,255,255,.82)}
+.hero .logo{position:relative;color:#fff}
+.rings{position:absolute;inset-inline-end:-110px;top:-90px;width:300px;height:300px;border-radius:50%;border:1px solid rgba(255,255,255,.16)}
+.rings::before,.rings::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.16)}
+.rings::before{inset:44px}
+.rings::after{inset:88px}
+.langs{display:grid;gap:12px;margin-top:14px}
+.lang{display:flex;flex-direction:column;gap:2px;width:100%;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:start;cursor:pointer;transition:border-color .15s,transform .15s}
+.lang:hover{border-color:var(--accent);transform:translateY(-1px)}
+.lang strong{font:700 1.25rem/1.3 var(--display)}
+.lang span{font-size:.875rem;color:var(--muted)}
+.steps{list-style:none;margin:0 0 18px;padding:0}
+.step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.step b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--night);color:#fff;font:600 .9rem var(--display)}
+.step strong{display:block;font-weight:600}
+.step p{margin:2px 0 0;font-size:.9375rem;color:var(--muted)}
+.check{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.check + .note{margin-bottom:16px}
+.bullets{list-style:none;margin:16px 0 22px;padding:0;display:grid;gap:10px}
+.bullets li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.bullets li::before{content:"";flex:none;width:10px;height:10px;margin-top:8px;border-radius:50%;background:var(--accent)}
+</style>
+
+<style>
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field > label,.field > .lbl{font-size:.875rem;font-weight:500;color:var(--muted)}
+.input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+textarea.input{resize:none;min-height:76px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:500 .9375rem var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.err{margin:0 0 12px;color:var(--accent);font-size:.875rem;font-weight:500}
+</style>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 4px}
+.state{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.8125rem;font-weight:500}
+.state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.state.on::before{background:var(--ok)}
+.radar-wrap{display:grid;place-items:center;padding:14px 0 18px}
+.radar{position:relative;width:min(74vw,290px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 50%,#14449A 0,var(--night) 72%);box-shadow:0 22px 50px -26px rgba(10,42,94,.9),inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden}
+.radar .ring{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+.radar .r1{inset:33%}
+.radar .r2{inset:17%}
+.radar .r3{inset:3%}
+.radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 285deg,rgba(255,255,255,.3) 360deg);animation:spin 5s linear infinite}
+.radar.off .sweep{animation:none;opacity:0}
+.radar.off{filter:saturate(.4) brightness(.8)}
+.radar .me{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px rgba(214,51,108,.32)}
+.radar .pulse{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;opacity:0}
+.radar .pulse.go{animation:ping 1.7s ease-out 2}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{0%{transform:scale(1);opacity:.95}100%{transform:scale(17);opacity:0}}
+.count{margin:10px 0 18px;font-weight:600}
+.pagehead{padding:20px 20px 4px}
+.pagehead h1{margin:0;font:700 1.5rem/1.3 var(--display)}
+.list{list-style:none;margin:0;padding:12px 20px 24px;display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.row:hover{border-color:var(--accent)}
+.avatar{flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;font-family:var(--display);font-weight:700}
+.row .meta{flex:1;min-width:0}
+.row .name{font-weight:600}
+.row .sub{font-size:.8125rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{flex:none;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:.75rem;font-weight:600}
+.pill.new{background:var(--accent);color:var(--on-accent)}
+.empty{margin:0;padding:36px 28px;text-align:center;color:var(--muted)}
+</style>
+
+<style>
+.chat-head{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.chat-head .meta{flex:1;min-width:0}
+.chat-head .name{font-weight:600}
+.chat-head .sub{font-size:.8125rem;color:var(--muted)}
+.safe{flex:none;margin:12px 14px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.8125rem;color:var(--muted)}
+.chat-list{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;padding:10px 13px;border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:var(--me);color:#fff;border-color:transparent}
+.ice{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 14px}
+.chip{flex:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:500 .8125rem var(--body);cursor:pointer;white-space:nowrap}
+.composer{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.composer .input{flex:1;min-width:0}
+.composer .btn{width:auto;padding:0 18px}
+</style>
+
+<style>
+.card{margin:16px 20px 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.card h2{margin:0 0 4px;font:700 1rem/1.4 var(--display)}
+.card p{margin:0;font-size:.9rem;color:var(--muted)}
+.me-head{display:flex;gap:14px;align-items:center}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt strong{display:block;font-weight:600}
+.opt span{font-size:.8125rem;color:var(--muted)}
+.switch{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:var(--line);cursor:pointer;transition:background .2s}
+.switch i{position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"] i{inset-inline-start:23px}
+input[type="range"]{width:100%;accent-color:var(--accent)}
+.rowl{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.tabs{flex:none;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs[hidden]{display:none}
+.tab{position:relative;flex:1;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:0;background:none;color:var(--muted);font:500 .75rem var(--body);cursor:pointer}
+.tab svg{width:24px;height:24px}
+.tab[aria-current="page"]{color:var(--accent)}
+.tab .dot{position:absolute;top:4px;inset-inline-start:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
+</style>
+
+<style>
+.notif{position:absolute;inset-inline:12px;top:44px;z-index:30;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 16px 36px -14px rgba(10,42,94,.6);font:inherit;text-align:start;cursor:pointer;transform:translateY(-120px);opacity:0;visibility:hidden;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .4s;pointer-events:none}
+.notif.show{transform:none;opacity:1;visibility:visible;transition-delay:0s;pointer-events:auto}
+.notif .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--night);color:#fff}
+.notif .ic svg{width:24px;height:24px}
+.notif strong{display:block;font-size:.875rem}
+.notif span{display:block;font-size:.8125rem;color:var(--muted)}
+.toast{position:absolute;inset-inline:16px;bottom:88px;z-index:40;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:.875rem;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.scrim{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;background:rgba(5,12,30,.58)}
+.sheet{width:100%;max-height:92%;overflow-y:auto;padding:16px 20px calc(20px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--surface);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.grab{width:42px;height:4px;margin:0 auto 16px;border-radius:2px;background:var(--line)}
+.who{display:flex;align-items:center;gap:14px}
+.who h2{margin:0;font:700 1.5rem/1.2 var(--display)}
+.facts{list-style:none;margin:16px 0 10px;padding:0;display:grid;gap:6px;color:var(--muted);font-size:.9375rem}
+.facts b{color:var(--ink);font-weight:600}
+.bio{margin:0 0 18px}
+.acts{display:grid;gap:8px}
+.reasons{display:grid;gap:8px;margin:14px 0 6px}
+.wait{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:.9rem}
+</style>
+
+<script>
+/* ---------- Données de démonstration (profils fictifs) ---------- */
+const CITIES = [["tunis","Tunis","تونس"],["ariana","Ariana","أريانة"],["benarous","Ben Arous","بن عروس"],["manouba","La Manouba","منوبة"],["nabeul","Nabeul","نابل"],["bizerte","Bizerte","بنزرت"],["zaghouan","Zaghouan","زغوان"],["beja","Béja","باجة"],["jendouba","Jendouba","جندوبة"],["kef","Le Kef","الكاف"],["siliana","Siliana","سليانة"],["sousse","Sousse","سوسة"],["monastir","Monastir","المنستير"],["mahdia","Mahdia","المهدية"],["sfax","Sfax","صفاقس"],["kairouan","Kairouan","القيروان"],["kasserine","Kasserine","القصرين"],["sidibouzid","Sidi Bouzid","سيدي بوزيد"],["gabes","Gabès","قابس"],["medenine","Médenine","مدنين"],["tataouine","Tataouine","تطاوين"],["gafsa","Gafsa","قفصة"],["tozeur","Tozeur","توزر"],["kebili","Kébili","قبلي"]];
+
+const PEOPLE = [
+  { id:"yasmine", genre:"f", age:24, n:{fr:"Yasmine",ar:"ياسمين"}, z:{fr:"Lac 2, Tunis",ar:"البحيرة 2، تونس"}, c:["#D6336C","#7B2CBF"],
+    bio:{fr:"Architecte. Café noir et longues balades.",aeb:"مهندسة معمارية. قهوة كحلة وتمشّى برشا.",ar:"مهندسة معمارية. قهوة سوداء ومشاوير طويلة."} },
+  { id:"sarra", genre:"f", age:27, n:{fr:"Sarra",ar:"سارة"}, z:{fr:"La Marsa",ar:"المرسى"}, c:["#0E7490","#1B4FA8"],
+    bio:{fr:"Prof de yoga, amoureuse de la mer.",aeb:"نعلّم يوغا ونحب البحر.",ar:"مدرّسة يوغا تعشق البحر."} },
+  { id:"ines", genre:"f", age:23, n:{fr:"Ines",ar:"إيناس"}, z:{fr:"Sousse centre",ar:"وسط سوسة"}, c:["#E8590C","#D6336C"],
+    bio:{fr:"Étudiante en médecine, fan de cinéma.",aeb:"نقرا طبّ ونحب السينما برشا.",ar:"طالبة طب ومحبة للسينما."} },
+  { id:"mariem", genre:"f", age:29, n:{fr:"Mariem",ar:"مريم"}, z:{fr:"Centre-ville, Tunis",ar:"وسط البلاد، تونس"}, c:["#2F9E44","#0E7490"],
+    bio:{fr:"Designer. Musique et pâtisseries.",aeb:"مصمّمة. موسيقى وحلويات.",ar:"مصممة. موسيقى وحلويات."} },
+  { id:"mehdi", genre:"h", age:28, n:{fr:"Mehdi",ar:"مهدي"}, z:{fr:"Ennasr, Ariana",ar:"النصر، أريانة"}, c:["#1B4FA8","#0A2A5E"],
+    bio:{fr:"Développeur. Foot le week-end.",aeb:"مبرمج. كورة في الويكاند.",ar:"مبرمج. كرة قدم في عطلة الأسبوع."} },
+  { id:"skander", genre:"h", age:31, n:{fr:"Skander",ar:"اسكندر"}, z:{fr:"Sfax ville",ar:"مدينة صفاقس"}, c:["#5F3DC4","#1B4FA8"],
+    bio:{fr:"Ingénieur. Cuisine et voyages.",aeb:"مهندس. طبخ وسفر.",ar:"مهندس. طبخ وسفر."} },
+  { id:"walid", genre:"h", age:26, n:{fr:"Walid",ar:"وليد"}, z:{fr:"Hammamet",ar:"الحمامات"}, c:["#0B7285","#2F9E44"],
+    bio:{fr:"Prof de sport, toujours à la plage.",aeb:"أستاذ رياضة، ديما في البحر.",ar:"أستاذ رياضة، دائمًا على الشاطئ."} },
+  { id:"amine", genre:"h", age:25, n:{fr:"Amine",ar:"أمين"}, z:{fr:"Centre-ville, Tunis",ar:"وسط البلاد، تونس"}, c:["#C2255C","#5F3DC4"],
+    bio:{fr:"Musicien, fan de jazz.",aeb:"موسيقي، نحب الجاز.",ar:"موسيقي، عاشق للجاز."} }
+];
+
+/* ---------- Textes : français, arabe, tunisien ---------- */
+const T = {
+fr:{
+ demo:"Version de démonstration : position et profils simulés",
+ langTitle:"Choisis ta langue", langHint:"Tu pourras la changer plus tard.",
+ tagline:"Ceux que tu croises sans oser leur parler : maintenant, tu peux.",
+ welTitle:"Bienvenue sur Ntlakaw",
+ welText:"Quand tu croises quelqu'un qui te plaît, Ntlakaw te prévient. Tu peux enfin faire le premier pas, sans gêne.",
+ how1T:"On se croise", how1D:"Ntlakaw remarque quand deux membres passent l'un près de l'autre, sans jamais révéler ta position exacte.",
+ how2T:"Tu reçois une notification", how2D:"Quelques minutes plus tard, pour ta sécurité. Tu vois le prénom, l'âge et la zone approximative.",
+ how3T:"Un salut, puis on discute", how3D:"La discussion s'ouvre quand l'autre répond à ton salut. Personne ne reçoit de message sans l'avoir voulu.",
+ age:"J'ai 18 ans ou plus", ageNote:"Ntlakaw est réservé aux adultes.",
+ start:"Commencer", back:"Retour",
+ locTitle:"Ta position reste floue",
+ locText:"Ntlakaw utilise ta position pour savoir qui tu croises. Les autres voient seulement une zone approximative et l'heure, jamais l'endroit exact.",
+ loc1:"Une zone approximative, jamais ta position exacte", loc2:"Aucune direction et aucune carte", loc3:"Invisible en un geste, à tout moment",
+ locBtn:"Autoriser la position (démo)", locNote:"Dans cette démo, ta vraie position n'est pas lue.",
+ profTitle:"Ton profil", fName:"Prénom", fAge:"Âge", fIam:"Je suis", male:"Un homme", female:"Une femme",
+ fSeek:"Je veux rencontrer", seekM:"Des hommes", seekF:"Des femmes", seekB:"Les deux", fCity:"Ville", fBio:"Quelques mots sur toi",
+ bioPh:"Café, plage, musique…", profErr:"Entre ton prénom et un âge de 18 ans ou plus.", create:"Créer mon profil",
+ tRadar:"Radar", tCrossed:"Croisés", tMsgs:"Messages", tMe:"Moi",
+ visible:"Tu es visible", hidden:"Tu es invisible", visSub:"Ntlakaw te prévient quand tu croises quelqu'un.", hidSub:"Tu ne reçois rien et personne ne te voit.",
+ radarEmpty:"Personne près de toi pour l'instant", radarSim:"Simuler un croisement",
+ radarHint:"En vrai, ça arrive tout seul pendant que tu te promènes. Jamais de direction ni de carte : personne ne peut te suivre.",
+ count:n=>n===1?"1 croisement aujourd'hui":n+" croisements aujourd'hui",
+ invisibleNote:"Tu es invisible : tu ne croises personne.", noMore:"Tu as croisé tous les profils de démonstration.",
+ nTitle:"Ntlakaw · Quelqu'un est passé près de toi",
+ years:n=>n+" ans", ago:m=>"il y a "+m+" min", dist:"à moins de 100 m", zoneL:"Zone approximative",
+ sayHi:"Envoyer un salut", pass:"Pas pour moi", report:"Signaler ou bloquer",
+ waiting:p=>"Salut envoyé. La discussion s'ouvre quand "+p+" répond.", openChat:"Ouvrir la discussion",
+ matchM:p=>p+" a répondu à ton salut. Vous pouvez discuter.", matchF:p=>p+" a répondu à ton salut. Vous pouvez discuter.",
+ repTitle:"Pourquoi ?", repReasons:["Harcèlement","Faux profil","Comportement inapproprié","Autre"], repDone:"Merci, c'est signalé et bloqué.", repCancel:"Annuler",
+ crossedTitle:"Tes croisements", crossedEmpty:"Rien pour l'instant. Balade-toi, Ntlakaw s'occupe du reste.",
+ stNew:"Nouveau", stSent:"Salut envoyé", stMatch:"Discussion ouverte",
+ msgsTitle:"Messages", msgsEmpty:"Tes discussions apparaîtront ici quand quelqu'un répond à ton salut.", sayFirst:"Dis bonjour",
+ safe:"Conseil : pour un premier rendez-vous, choisis un lieu public.", chatPh:"Écris un message…", send:"Envoyer",
+ ice:["Salut, ça va ?","Un café, ça te dit ?","Tu étais où quand on s'est croisés ?"],
+ bot:["Salut ! Oui ça va, merci. Et toi ?","Avec plaisir. Tu es de quel quartier ?","Je me demandais si tu allais écrire !"],
+ meTitle:"Mon profil", visTitle:"Visible", visDesc:"Désactive pour ne croiser personne et ne pas être vu.",
+ rayonT:"Rayon de détection", privT:"Zone privée autour de chez moi", privD:"Tu n'apparais jamais près de ton domicile ni de ton lieu de travail.",
+ langT:"Langue", safetyT:"Sécurité", blocked:n=>"Personnes bloquées : "+n, verify:"Vérification par selfie · bientôt",
+ aboutT:"À propos de cette démo", aboutD:"Simulés ici : la position, les notifications et les profils. Prévus pour la vraie application : GPS flouté, notifications push, comptes vérifiés et modération.",
+ reset:"Réinitialiser la démo", m:"m"
+},
+ar:{
+ demo:"نسخة تجريبية: الموقع والملفات الشخصية محاكاة",
+ langTitle:"اختر لغتك", langHint:"يمكنك تغييرها لاحقًا.",
+ tagline:"من مررتَ بجانبهم ولم تجرؤ على محادثتهم؟ يمكنك الآن.",
+ welTitle:"مرحبًا بك في نتلاقاو",
+ welText:"عندما تمرّ بجانب شخص يعجبك، ينبّهك نتلاقاو. يمكنك الآن اتخاذ الخطوة الأولى دون حرج.",
+ how1T:"نتقابل في الطريق", how1D:"يلاحظ نتلاقاو عندما يمرّ عضوان قرب بعضهما، دون أن يكشف موقعك الدقيق.",
+ how2T:"يصلك إشعار", how2D:"بعد دقائق قليلة حفاظًا على سلامتك. ترى الاسم والعمر والمنطقة التقريبية.",
+ how3T:"تحية ثم محادثة", how3D:"تُفتح المحادثة عندما يردّ الطرف الآخر على تحيّتك. لا أحد يتلقى رسالة لم يرغب بها.",
+ age:"عمري 18 سنة أو أكثر", ageNote:"نتلاقاو مخصّص للبالغين فقط.",
+ start:"ابدأ", back:"رجوع",
+ locTitle:"موقعك يبقى تقريبيًا",
+ locText:"يستخدم نتلاقاو موقعك ليعرف من مررتَ بجانبه. يرى الآخرون منطقة تقريبية ووقت المرور فقط، لا المكان الدقيق.",
+ loc1:"منطقة تقريبية لا موقعك الدقيق", loc2:"لا اتجاه ولا خريطة", loc3:"اختفِ بلمسة واحدة في أي وقت",
+ locBtn:"السماح بالموقع (تجريبي)", locNote:"في هذه النسخة التجريبية لا تتم قراءة موقعك الحقيقي.",
+ profTitle:"ملفك الشخصي", fName:"الاسم", fAge:"العمر", fIam:"أنا", male:"رجل", female:"امرأة",
+ fSeek:"أرغب بالتعرّف على", seekM:"رجال", seekF:"نساء", seekB:"الاثنين", fCity:"المدينة", fBio:"نبذة قصيرة عنك",
+ bioPh:"قهوة، بحر، موسيقى…", profErr:"أدخل اسمك وعمرًا لا يقل عن 18 سنة.", create:"إنشاء الملف",
+ tRadar:"الرادار", tCrossed:"العابرون", tMsgs:"الرسائل", tMe:"أنا",
+ visible:"أنت ظاهر", hidden:"أنت مخفي", visSub:"ينبّهك نتلاقاو عندما تمرّ بقرب أحدهم.", hidSub:"لن يصلك شيء ولن يراك أحد.",
+ radarEmpty:"لا أحد بقربك الآن", radarSim:"محاكاة عبور",
+ radarHint:"في الواقع يحدث ذلك تلقائيًا أثناء تجوّلك. لا اتجاه ولا خريطة، فلا يمكن لأحد تتبّعك.",
+ count:n=>n===1?"عبور واحد اليوم":n+" عبور اليوم",
+ invisibleNote:"أنت مخفي، لذلك لا تمرّ بأحد.", noMore:"لقد مررتَ بكل الملفات التجريبية.",
+ nTitle:"نتلاقاو · مرّ أحدهم بقربك",
+ years:n=>n+" سنة", ago:m=>"قبل "+m+" دقائق", dist:"على بُعد أقل من 100 متر", zoneL:"المنطقة التقريبية",
+ sayHi:"أرسل تحية", pass:"لا، شكرًا", report:"إبلاغ أو حظر",
+ waiting:p=>"أُرسلت التحية. تُفتح المحادثة عندما يردّ "+p+".", openChat:"فتح المحادثة",
+ matchM:p=>"ردّ "+p+" على تحيّتك. يمكنكما الآن التحدّث.", matchF:p=>"ردّت "+p+" على تحيّتك. يمكنكما الآن التحدّث.",
+ repTitle:"ما السبب؟", repReasons:["مضايقة","ملف مزيّف","سلوك غير لائق","سبب آخر"], repDone:"شكرًا، تم الإبلاغ والحظر.", repCancel:"إلغاء",
+ crossedTitle:"من مررتَ بهم", crossedEmpty:"لا شيء حتى الآن. تجوّل وسيتكفّل نتلاقاو بالباقي.",
+ stNew:"جديد", stSent:"أُرسلت التحية", stMatch:"محادثة مفتوحة",
+ msgsTitle:"الرسائل", msgsEmpty:"ستظهر محادثاتك هنا عندما يردّ أحدهم على تحيّتك.", sayFirst:"قل مرحبًا",
+ safe:"نصيحة: اختر مكانًا عامًا لأول لقاء.", chatPh:"اكتب رسالة…", send:"إرسال",
+ ice:["مرحبًا، كيف حالك؟","ما رأيك بفنجان قهوة؟","أين كنتَ عندما تقاطعت طرقنا؟"],
+ bot:["أهلًا! بخير شكرًا، وأنت؟","بكل سرور. من أي حيّ أنت؟","كنت أتساءل إن كنتَ ستكتب!"],
+ meTitle:"ملفي الشخصي", visTitle:"ظاهر", visDesc:"عطّله كي لا تمرّ بأحد ولا يراك أحد.",
+ rayonT:"مدى الرصد", privT:"منطقة خاصة حول منزلي", privD:"لا تظهر أبدًا قرب منزلك أو مكان عملك.",
+ langT:"اللغة", safetyT:"الأمان", blocked:n=>"أشخاص محظورون: "+n, verify:"التحقق بصورة شخصية · قريبًا",
+ aboutT:"حول هذه النسخة التجريبية", aboutD:"المحاكى هنا: الموقع والإشعارات والملفات. المخطط للتطبيق الحقيقي: GPS مموّه وإشعارات حقيقية وحسابات موثّقة وإشراف على المحتوى.",
+ reset:"إعادة تشغيل التجربة", m:"م"
+},
+aeb:{
+ demo:"نسخة تجريبية: الموقع والأشخاص تجريبيين",
+ langTitle:"اختار لغتك", langHint:"تنجم تبدّلها بعد.",
+ tagline:"اللي عدّيت بحذاهم وما تجرّأتش تحكي معاهم؟ توّا تنجم.",
+ welTitle:"مرحبا بيك في نتلاقاو",
+ welText:"كي تعدّي بحذا واحد يعجبك، نتلاقاو يعلّمك. توّا تنجم تعمل الخطوة الأولى من غير ما تتحشّم.",
+ how1T:"نتقابلو في الطريق", how1D:"كي زوز أعضاء يعدّيو حذا بعضهم، نتلاقاو يلاحظ. وما يبيّنش وين إنت بالضبط.",
+ how2T:"يوصلك إشعار", how2D:"بعد شويّة دقايق، باش تكون في أمان. تشوف الاسم والعمر والمنطقة تقريبًا.",
+ how3T:"ابعث سلام وبعدها نتحاكاو", how3D:"الدردشة تتفتح كي الآخر يردّ على سلامك. حتى واحد ما يوصلو ميساج كان يحب.",
+ age:"عندي 18 سنة وإلا أكثر", ageNote:"نتلاقاو كان للكبار.",
+ start:"ابدا", back:"ارجع",
+ locTitle:"موقعك ما يبانش بالضبط",
+ locText:"نتلاقاو يستعمل موقعك باش يعرف شكون عدّيت بحذاه. الناس الأخرى تشوف كان منطقة تقريبية والوقت، موش المكان بالضبط.",
+ loc1:"منطقة تقريبية، موش موقعك بالضبط", loc2:"ما فماش اتجاه وما فماش خريطة", loc3:"تولّي مخفي بضغطة وحدة، وقت ما تحب",
+ locBtn:"اسمح بالموقع (تجربة)", locNote:"في النسخة التجريبية هاذي، موقعك الحقيقي ما يتقرّاش.",
+ profTitle:"البروفيل متاعك", fName:"الاسم", fAge:"العمر", fIam:"أنا", male:"راجل", female:"مرا",
+ fSeek:"نحب نتعرّف على", seekM:"رجال", seekF:"نسا", seekB:"الزوز", fCity:"المدينة", fBio:"كلمتين عليك",
+ bioPh:"قهوة، بحر، موسيقى…", profErr:"اكتب الاسم ولازم عمرك 18 سنة وإلا أكثر.", create:"اعمل البروفيل",
+ tRadar:"الرادار", tCrossed:"العابرين", tMsgs:"الرسائل", tMe:"أنا",
+ visible:"إنت ظاهر", hidden:"إنت مخفي", visSub:"نتلاقاو يعلّمك كي تعدّي بحذا واحد.", hidSub:"ما يوصلك شي وحتى واحد ما يشوفك.",
+ radarEmpty:"ما فماش حد حذاك توّا", radarSim:"جرّب عبور تجريبي",
+ radarHint:"في الحقيقة هذا يصير وحدو وإنت تتمشّى. ما فماش اتجاه وما فماش خريطة، يعني حتى واحد ما ينجم يتبعك.",
+ count:n=>n===1?"عبور واحد اليوم":n+" عبور اليوم",
+ invisibleNote:"إنت مخفي، يعني ما تعدّي بحذا حتى واحد.", noMore:"عدّيت بحذا كل الأشخاص التجريبيين.",
+ nTitle:"نتلاقاو · واحد عدّى بحذاك",
+ years:n=>n+" سنة", ago:m=>"قبل "+m+" دقايق", dist:"على أقل من 100 متر", zoneL:"المنطقة تقريبًا",
+ sayHi:"ابعث سلام", pass:"لا، شكرا", report:"بلّغ وإلا احجب",
+ waiting:p=>"السلام تبعث. الدردشة تتفتح كي يردّ "+p+".", openChat:"افتح الدردشة",
+ matchM:p=>p+" ردّ على سلامك. توّا تنجمو تتحاكاو.", matchF:p=>p+" ردّت على سلامك. توّا تنجمو تتحاكاو.",
+ repTitle:"علاش؟", repReasons:["تحرّش","بروفيل مزيّف","تصرّف موش لائق","حاجة أخرى"], repDone:"يعيشك، تبلّغ وتحجب.", repCancel:"إلغاء",
+ crossedTitle:"اللي عدّيت بحذاهم", crossedEmpty:"ما فماش حاجة توّا. تمشّى ونتلاقاو يتكفّل بالباقي.",
+ stNew:"جديد", stSent:"السلام تبعث", stMatch:"الدردشة مفتوحة",
+ msgsTitle:"الرسائل", msgsEmpty:"الدردشات متاعك تظهر هنا كي واحد يردّ على سلامك.", sayFirst:"قول مرحبا",
+ safe:"نصيحة: أول موعد يكون في بلاصة عامّة فيها ناس.", chatPh:"اكتب ميساج…", send:"ابعث",
+ ice:["لاباس عليك؟","تحب نشربو قهوة؟","وين كنت كي عدّينا حذا بعضنا؟"],
+ bot:["لاباس يعيشك. وإنت؟","بكل سرور. إنت من أي حومة؟","هههه، كنت نستنّى كان باش تكتب!"],
+ meTitle:"البروفيل متاعي", visTitle:"ظاهر", visDesc:"طفّيها باش ما تعدّي بحذا حتى واحد وما حدّ يشوفك.",
+ rayonT:"مدى الرادار", privT:"منطقة خاصّة حذا داري", privD:"ما تظهرش أبدًا حذا دارك وإلا بلاصة خدمتك.",
+ langT:"اللغة", safetyT:"الأمان", blocked:n=>"ناس محجوبين: "+n, verify:"التحقّق بالسيلفي · قريب",
+ aboutT:"على النسخة التجريبية", aboutD:"اللي مصطنع هنا: الموقع والإشعارات والأشخاص. اللي باش يكون في التطبيق الحقيقي: GPS مموّه، إشعارات حقيقية، حسابات موثّقة وإشراف على المحتوى.",
+ reset:"عاود ابدا التجربة", m:"م"
+}};
+
+/* ---------- État ---------- */
+const LSKEY = "ntlakaw-lang";
+function lireLangue(){ try { const v = localStorage.getItem(LSKEY); return (v === "fr" || v === "ar" || v === "aeb") ? v : null; } catch (e) { return null; } }
+function garderLangue(v){ try { localStorage.setItem(LSKEY, v); } catch (e) {} }
+function etatInitial(){
+  const l = lireLangue();
+  return { lang: l || "fr", step: l ? "welcome" : "lang", age: false, tab: "radar", chat: null, sheet: null, reporting: false,
+    visible: true, priv: true, rayon: 150, blocked: 0, crossings: [],
+    me: { prenom: "", age: "", genre: "h", cherche: "f", ville: "tunis", bio: "" }, err: "" };
+}
+let S = etatInitial();
+let notifTimer = null, toastTimer = null;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function t(k, ...a){
+  const d = T[S.lang] && T[S.lang][k] !== undefined ? T[S.lang][k] : T.fr[k];
+  return typeof d === "function" ? d(...a) : d;
+}
+const person = (c) => PEOPLE.find((p) => p.id === c.pid);
+const pname = (p) => S.lang === "fr" ? p.n.fr : p.n.ar;
+const pzone = (p) => S.lang === "fr" ? p.z.fr : p.z.ar;
+const na = (name, age) => "<bdi>" + esc(name) + "</bdi>" + (S.lang === "fr" ? ", " : "، ") + esc(t("years", age));
+const live = (c) => c.state !== "passed" && c.state !== "blocked";
+const cityName = (id) => { const c = CITIES.find((x) => x[0] === id) || CITIES[0]; return S.lang === "fr" ? c[1] : c[2]; };
+
+/* ---------- Icônes ---------- */
+const LOGO = '<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.6" fill="var(--accent)"/><path d="M8.5 16a7.5 7.5 0 0 1 7.5-7.5M23.5 16a7.5 7.5 0 0 1-7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3.5 16A12.5 12.5 0 0 1 16 3.5M28.5 16A12.5 12.5 0 0 1 16 28.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".5"/></svg>';
+const ICO = {
+  radar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-5"/></svg>',
+  crossed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></svg>',
+  me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
+  back: '<svg class="flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+};
+const rings = '<div class="rings" aria-hidden="true"></div>';
+const logo = (sm) => '<div class="logo' + (sm ? " sm" : "") + '">' + LOGO + "<span>Ntlakaw</span></div>";
+
+function avatar(p, size){
+  const ch = [...pname(p)][0];
+  return '<div class="avatar" style="width:' + size + "px;height:" + size + "px;font-size:" + Math.round(size * 0.42) + "px;background:linear-gradient(135deg," + p.c[0] + "," + p.c[1] + ')" aria-hidden="true">' + esc(ch) + "</div>";
+}
+
+/* ---------- Vues ---------- */
+function viewLang(){
+  const opts = [["aeb", "تونسي", "الدارجة التونسية"], ["ar", "العربية", "الفصحى"], ["fr", "Français", "Interface en français"]];
+  return '<section class="hero">' + rings + logo(false) + "<h1>" + esc(t("tagline")) + "</h1></section>" +
+    '<div class="pad"><h2 class="h2" dir="auto">اختار لغتك · Choisis ta langue</h2><div class="langs">' +
+    opts.map((o) => '<button type="button" class="lang" data-act="lang" data-v="' + o[0] + '"><strong>' + o[1] + "</strong><span>" + o[2] + "</span></button>").join("") +
+    '</div><p class="note">' + esc(t("langHint")) + "</p></div>";
+}
+function viewWelcome(){
+  const steps = [1, 2, 3].map((i) => '<li class="step"><b>' + i + "</b><div><strong>" + esc(t("how" + i + "T")) + "</strong><p>" + esc(t("how" + i + "D")) + "</p></div></li>").join("");
+  return '<section class="hero">' + rings + logo(false) + "<h1>" + esc(t("welTitle")) + "</h1><p>" + esc(t("welText")) + "</p></section>" +
+    '<div class="pad"><ol class="steps">' + steps + "</ol>" +
+    '<label class="check"><input type="checkbox" id="age"' + (S.age ? " checked" : "") + "><span>" + esc(t("age")) + "</span></label>" +
+    '<p class="note">' + esc(t("ageNote")) + "</p>" +
+    '<button type="button" class="btn btn-main" id="go-loc" data-act="toLoc"' + (S.age ? "" : " disabled") + ">" + esc(t("start")) + "</button></div>";
+}
+function viewLoc(){
+  return '<section class="hero">' + rings + logo(false) + "<h1>" + esc(t("locTitle")) + "</h1><p>" + esc(t("locText")) + "</p></section>" +
+    '<div class="pad"><ul class="bullets"><li>' + esc(t("loc1")) + "</li><li>" + esc(t("loc2")) + "</li><li>" + esc(t("loc3")) + "</li></ul>" +
+    '<button type="button" class="btn btn-main" data-act="allow">' + esc(t("locBtn")) + "</button>" +
+    '<p class="note">' + esc(t("locNote")) + "</p></div>";
+}
+function seg(k, opts){
+  return '<div class="seg">' + opts.map((o) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (S.me[k] === o[0]) + '">' + esc(o[1]) + "</button>").join("") + "</div>";
+}
+function viewProfile(){
+  const cities = CITIES.map((c) => '<option value="' + c[0] + '"' + (S.me.ville === c[0] ? " selected" : "") + ">" + esc(S.lang === "fr" ? c[1] : c[2]) + "</option>").join("");
+  return '<div class="pad"><h1 class="h2" style="font-size:1.5rem">' + esc(t("profTitle")) + "</h1>" +
+    '<div class="field"><label for="f-prenom">' + esc(t("fName")) + '</label><input class="input" id="f-prenom" data-field="prenom" autocomplete="given-name" maxlength="24" value="' + esc(S.me.prenom) + '"></div>' +
+    '<div class="field"><label for="f-age">' + esc(t("fAge")) + '</label><input class="input" id="f-age" data-field="age" type="number" inputmode="numeric" min="18" max="99" value="' + esc(S.me.age) + '"></div>' +
+    '<div class="field"><span class="lbl">' + esc(t("fIam")) + "</span>" + seg("genre", [["h", t("male")], ["f", t("female")]]) + "</div>" +
+    '<div class="field"><span class="lbl">' + esc(t("fSeek")) + "</span>" + seg("cherche", [["h", t("seekM")], ["f", t("seekF")], ["tous", t("seekB")]]) + "</div>" +
+    '<div class="field"><label for="f-ville">' + esc(t("fCity")) + '</label><select class="input" id="f-ville" data-field="ville">' + cities + "</select></div>" +
+    '<div class="field"><label for="f-bio">' + esc(t("fBio")) + '</label><textarea class="input" id="f-bio" data-field="bio" maxlength="120" placeholder="' + esc(t("bioPh")) + '">' + esc(S.me.bio) + "</textarea></div>" +
+    (S.err ? '<p class="err" role="alert">' + esc(S.err) + "</p>" : "") +
+    '<button type="button" class="btn btn-main" data-act="create">' + esc(t("create")) + "</button></div>";
+}
+function topbar(){
+  return '<header class="top">' + logo(true) + "</header>";
+}
+function viewRadar(){
+  const n = S.crossings.filter(live).length;
+  return topbar() + '<div class="pad center"><div class="radar-wrap"><div class="radar' + (S.visible ? "" : " off") + '" id="radar" aria-hidden="true"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="sweep"></i><i class="pulse" id="pulse"></i><i class="me"></i></div></div>' +
+    '<h1 class="h2"><span class="state' + (S.visible ? " on" : "") + '">' + esc(S.visible ? t("visible") : t("hidden")) + "</span></h1>" +
+    '<p class="muted">' + esc(S.visible ? t("visSub") : t("hidSub")) + "</p>" +
+    '<p class="count">' + esc(n === 0 ? t("radarEmpty") : t("count", n)) + "</p>" +
+    '<button type="button" class="btn btn-main" data-act="sim">' + esc(t("radarSim")) + "</button>" +
+    '<p class="note">' + esc(t("radarHint")) + "</p></div>";
+}
+function pillFor(c){
+  if (c.state === "new") return '<span class="pill new">' + esc(t("stNew")) + "</span>";
+  if (c.state === "sent") return '<span class="pill">' + esc(t("stSent")) + "</span>";
+  return '<span class="pill">' + esc(t("stMatch")) + "</span>";
+}
+function viewCrossed(){
+  const list = S.crossings.filter(live);
+  return '<div class="pagehead"><h1>' + esc(t("crossedTitle")) + "</h1></div>" +
+    (list.length ? '<ul class="list">' + list.map((c) => { const p = person(c);
+      return '<li><button type="button" class="row" data-act="open" data-id="' + c.id + '">' + avatar(p, 48) +
+        '<div class="meta"><div class="name">' + na(pname(p), p.age) + '</div><div class="sub">' + esc(pzone(p)) + " · " + esc(t("ago", c.mins)) + "</div></div>" + pillFor(c) + "</button></li>"; }).join("") + "</ul>"
+      : '<p class="empty">' + esc(t("crossedEmpty")) + "</p>");
+}
+function viewMsgs(){
+  const list = S.crossings.filter((c) => c.state === "match");
+  return '<div class="pagehead"><h1>' + esc(t("msgsTitle")) + "</h1></div>" +
+    (list.length ? '<ul class="list">' + list.map((c) => { const p = person(c); const last = c.msgs.length ? c.msgs[c.msgs.length - 1].text : t("sayFirst");
+      return '<li><button type="button" class="row" data-act="chat" data-id="' + c.id + '">' + avatar(p, 48) +
+        '<div class="meta"><div class="name">' + esc(pname(p)) + '</div><div class="sub">' + esc(last) + "</div></div>" + (c.unread ? '<span class="pill new">' + esc(t("stNew")) + "</span>" : "") + "</button></li>"; }).join("") + "</ul>"
+      : '<p class="empty">' + esc(t("msgsEmpty")) + "</p>");
+}
+function sw(act, on, label){ return '<button type="button" class="switch" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '" data-act="' + act + '"><i></i></button>'; }
+function viewMe(){
+  const m = S.me;
+  const seekLabel = m.cherche === "h" ? t("seekM") : (m.cherche === "f" ? t("seekF") : t("seekB"));
+  const langs = [["aeb", "تونسي"], ["ar", "العربية"], ["fr", "Français"]];
+  return '<div class="pagehead"><h1>' + esc(t("meTitle")) + "</h1></div>" +
+    '<div class="card"><div class="me-head"><div class="avatar" style="width:56px;height:56px;font-size:1.4rem;background:linear-gradient(135deg,#1B4FA8,#D6336C)" aria-hidden="true">' + esc([...(m.prenom || "?")][0].toUpperCase()) + "</div>" +
+    '<div><strong>' + na(m.prenom, m.age) + '</strong><p>' + esc(cityName(m.ville)) + " · " + esc(seekLabel) + "</p></div></div>" +
+    (m.bio ? '<p style="margin-top:10px">' + esc(m.bio) + "</p>" : "") + "</div>" +
+    '<div class="card"><div class="opt"><div><strong>' + esc(t("visTitle")) + "</strong><span>" + esc(t("visDesc")) + "</span></div>" + sw("toggleVis", S.visible, t("visTitle")) + "</div>" +
+    '<div class="opt" style="display:block"><div class="rowl"><span>' + esc(t("rayonT")) + '</span><span id="rayon-val">' + S.rayon + " " + esc(t("m")) + '</span></div><input type="range" min="50" max="300" step="10" value="' + S.rayon + '" data-field="rayon" aria-label="' + esc(t("rayonT")) + '"></div>' +
+    '<div class="opt"><div><strong>' + esc(t("privT")) + "</strong><span>" + esc(t("privD")) + "</span></div>" + sw("togglePriv", S.priv, t("privT")) + "</div></div>" +
+    '<div class="card"><h2>' + esc(t("langT")) + '</h2><div class="seg" style="margin-top:10px">' + langs.map((l) => '<button type="button" data-act="setLang" data-v="' + l[0] + '" aria-pressed="' + (S.lang === l[0]) + '">' + l[1] + "</button>").join("") + "</div></div>" +
+    '<div class="card"><h2>' + esc(t("safetyT")) + "</h2><p>" + esc(t("blocked", S.blocked)) + "</p><p style=\"margin-top:6px\">" + esc(t("verify")) + "</p></div>" +
+    '<div class="card"><h2>' + esc(t("aboutT")) + "</h2><p>" + esc(t("aboutD")) + "</p></div>" +
+    '<div class="pad"><button type="button" class="btn btn-alt" data-act="reset">' + esc(t("reset")) + "</button></div>";
+}
+function viewChat(c){
+  const p = person(c);
+  return '<div class="chat-head"><button type="button" class="icon" data-act="back" aria-label="' + esc(t("back")) + '">' + ICO.back + "</button>" + avatar(p, 40) +
+    '<div class="meta"><div class="name">' + na(pname(p), p.age) + '</div><div class="sub">' + esc(pzone(p)) + "</div></div></div>" +
+    '<p class="safe">' + esc(t("safe")) + '</p><div class="chat-list" id="chat-list" aria-live="polite"></div>' +
+    '<div class="ice">' + t("ice").map((x, i) => '<button type="button" class="chip" data-act="ice" data-i="' + i + '">' + esc(x) + "</button>").join("") + "</div>" +
+    '<form class="composer" id="composer"><input class="input" id="msg" autocomplete="off" aria-label="' + esc(t("chatPh")) + '" placeholder="' + esc(t("chatPh")) + '"><button type="submit" class="btn btn-main">' + esc(t("send")) + "</button></form>";
+}
+
+/* ---------- Rendu ---------- */
+function applyLang(){
+  const h = document.documentElement;
+  h.lang = S.lang === "fr" ? "fr" : (S.lang === "aeb" ? "ar-TN" : "ar");
+  h.dir = S.lang === "fr" ? "ltr" : "rtl";
+}
+function render(){
+  applyLang();
+  $("#demo").textContent = t("demo");
+  const v = $("#view");
+  const chat = S.chat ? S.crossings.find((c) => c.id === S.chat) : null;
+  v.classList.toggle("chatmode", !!chat);
+  if (S.step === "lang") v.innerHTML = viewLang();
+  else if (S.step === "welcome") v.innerHTML = viewWelcome();
+  else if (S.step === "loc") v.innerHTML = viewLoc();
+  else if (S.step === "profile") v.innerHTML = viewProfile();
+  else if (chat) { v.innerHTML = viewChat(chat); refreshChat(); }
+  else v.innerHTML = S.tab === "radar" ? viewRadar() : S.tab === "crossed" ? viewCrossed() : S.tab === "messages" ? viewMsgs() : viewMe();
+  if (!chat) v.scrollTop = 0;
+  renderTabs();
+  renderSheet();
+}
+function renderTabs(){
+  const el = $("#tabs");
+  el.hidden = !(S.step === "app" && !S.chat);
+  if (el.hidden) return;
+  const items = [["radar", "tRadar", ICO.radar], ["crossed", "tCrossed", ICO.crossed], ["messages", "tMsgs", ICO.chat], ["me", "tMe", ICO.me]];
+  el.innerHTML = items.map((i) => '<button type="button" class="tab" data-act="tab" data-v="' + i[0] + '"' + (S.tab === i[0] ? ' aria-current="page"' : "") + ">" + i[2] + "<span>" + esc(t(i[1])) + "</span>" +
+    (i[0] === "messages" && S.crossings.some((c) => c.unread) ? '<i class="dot"></i>' : "") + "</button>").join("");
+}
+function renderSheet(){
+  const root = $("#sheet-root");
+  const c = S.sheet ? S.crossings.find((x) => x.id === S.sheet) : null;
+  if (!c) { root.innerHTML = ""; return; }
+  const p = person(c);
+  let body;
+  if (S.reporting) {
+    body = '<h2 class="h2">' + esc(t("repTitle")) + '</h2><div class="reasons">' + t("repReasons").map((r) => '<button type="button" class="btn btn-alt" data-act="reason">' + esc(r) + "</button>").join("") +
+      '</div><button type="button" class="btn btn-ghost" data-act="repCancel">' + esc(t("repCancel")) + "</button>";
+  } else {
+    let actions;
+    if (c.state === "new") actions = '<button type="button" class="btn btn-main" data-act="hi">' + esc(t("sayHi")) + '</button><button type="button" class="btn btn-alt" data-act="pass">' + esc(t("pass")) + "</button>";
+    else if (c.state === "sent") actions = '<p class="wait">' + esc(t("waiting", pname(p))) + "</p>";
+    else actions = '<button type="button" class="btn btn-main" data-act="chat" data-id="' + c.id + '">' + esc(t("openChat")) + "</button>";
+    body = '<div class="who">' + avatar(p, 64) + "<div><h2>" + na(pname(p), p.age) + "</h2></div></div>" +
+      '<ul class="facts"><li><b>' + esc(t("zoneL")) + " :</b> " + esc(pzone(p)) + "</li><li>" + esc(t("ago", c.mins)) + " · " + esc(t("dist")) + "</li></ul>" +
+      '<p class="bio">' + esc(p.bio[S.lang]) + '</p><div class="acts">' + actions +
+      '<button type="button" class="btn btn-ghost" data-act="report">' + esc(t("report")) + "</button></div>";
+  }
+  root.innerHTML = '<div class="scrim" data-act="closeSheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(pname(p)) + '"><div class="grab"></div>' + body + "</div></div>";
+}
+function refreshChat(){
+  const c = S.crossings.find((x) => x.id === S.chat);
+  const box = $("#chat-list");
+  if (!c || !box) return;
+  box.innerHTML = c.msgs.length ? c.msgs.map((m) => '<div class="bub' + (m.from === "me" ? " me" : "") + '">' + esc(m.text) + "</div>").join("") : '<p class="empty">' + esc(t("sayFirst")) + "</p>";
+  box.scrollTop = box.scrollHeight;
+}
+function toast(msg){
+  const el = $("#toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+}
+function showNotif(c){
+  const p = person(c), n = $("#notif");
+  n.dataset.id = c.id;
+  n.innerHTML = '<div class="ic">' + LOGO + '</div><div><strong>' + esc(t("nTitle")) + "</strong><span>" + na(pname(p), p.age) + " · " + esc(pzone(p)) + "</span></div>";
+  n.classList.add("show");
+  clearTimeout(notifTimer); notifTimer = setTimeout(() => n.classList.remove("show"), 7000);
+}
+
+/* ---------- Actions ---------- */
+function simulate(){
+  if (!S.visible) { toast(t("invisibleNote")); return; }
+  const pool = PEOPLE.filter((p) => !S.crossings.some((c) => c.pid === p.id) && (S.me.cherche === "tous" || p.genre === S.me.cherche));
+  if (!pool.length) { toast(t("noMore")); return; }
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  const c = { id: "c" + Date.now(), pid: p.id, mins: 3 + Math.floor(Math.random() * 9), state: "new", msgs: [], unread: false, bot: 0 };
+  S.crossings.unshift(c);
+  const pulse = $("#pulse");
+  if (pulse) { pulse.classList.remove("go"); void pulse.offsetWidth; pulse.classList.add("go"); }
+  const count = document.querySelector(".count");
+  if (count) count.textContent = t("count", S.crossings.filter(live).length);
+  showNotif(c);
+}
+function sendHi(){
+  const c = S.crossings.find((x) => x.id === S.sheet);
+  if (!c || c.state !== "new") return;
+  c.state = "sent"; renderSheet();
+  setTimeout(() => {
+    if (!S.crossings.includes(c) || c.state !== "sent") return;
+    c.state = "match"; c.unread = true;
+    const p = person(c);
+    toast(p.genre === "f" ? t("matchF", pname(p)) : t("matchM", pname(p)));
+    if (!S.chat) { if (S.sheet === c.id) renderSheet(); renderTabs(); if (S.tab === "crossed" || S.tab === "messages") render(); }
+  }, 2400);
+  if (S.tab === "crossed") { const v = $("#view"); const st = v.scrollTop; render(); v.scrollTop = st; }
+}
+function closeSheet(){ S.sheet = null; S.reporting = false; renderSheet(); }
+function leaveCrossing(state){
+  const c = S.crossings.find((x) => x.id === S.sheet);
+  if (c) c.state = state;
+  closeSheet(); render();
+}
+function openChat(id){
+  const c = S.crossings.find((x) => x.id === id);
+  if (!c || c.state !== "match") return;
+  c.unread = false; S.chat = id; S.tab = "messages"; S.sheet = null; S.reporting = false; render();
+}
+function sendMsg(text){
+  const c = S.crossings.find((x) => x.id === S.chat);
+  if (!c || !text) return;
+  c.msgs.push({ from: "me", text: text }); refreshChat();
+  const bots = t("bot");
+  setTimeout(() => {
+    if (!S.crossings.includes(c)) return;
+    c.msgs.push({ from: "them", text: bots[c.bot % bots.length] }); c.bot++;
+    if (S.chat === c.id) refreshChat();
+  }, 1300);
+}
+function createProfile(){
+  const m = S.me, age = parseInt(m.age, 10);
+  if (!m.prenom.trim() || !(age >= 18 && age <= 99)) { S.err = t("profErr"); render(); return; }
+  m.prenom = m.prenom.trim(); m.age = String(age); S.err = ""; S.step = "app"; S.tab = "radar"; render();
+}
+function resetAll(){
+  const l = S.lang; S = etatInitial(); S.lang = l; S.step = "lang";
+  $("#notif").classList.remove("show"); render();
+}
+function act(a, el, ev){
+  switch (a) {
+    case "lang": S.lang = el.dataset.v; garderLangue(S.lang); S.step = "welcome"; render(); break;
+    case "setLang": S.lang = el.dataset.v; garderLangue(S.lang); render(); break;
+    case "toLoc": if (S.age) { S.step = "loc"; render(); } break;
+    case "allow": S.step = "profile"; render(); break;
+    case "set": S.me[el.dataset.k] = el.dataset.v; render(); break;
+    case "create": createProfile(); break;
+    case "tab": S.tab = el.dataset.v; render(); break;
+    case "toggleVis": S.visible = !S.visible; render(); break;
+    case "togglePriv": S.priv = !S.priv; render(); break;
+    case "sim": simulate(); break;
+    case "open": S.sheet = el.dataset.id; S.reporting = false; renderSheet(); break;
+    case "closeSheet": if (ev.target === el) closeSheet(); break;
+    case "hi": sendHi(); break;
+    case "pass": leaveCrossing("passed"); break;
+    case "report": S.reporting = true; renderSheet(); break;
+    case "repCancel": S.reporting = false; renderSheet(); break;
+    case "reason": S.blocked++; leaveCrossing("blocked"); toast(t("repDone")); break;
+    case "chat": openChat(el.dataset.id); break;
+    case "back": S.chat = null; render(); break;
+    case "ice": sendMsg(t("ice")[+el.dataset.i]); break;
+    case "reset": resetAll(); break;
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#notif")) {
+    const id = $("#notif").dataset.id;
+    $("#notif").classList.remove("show");
+    if (id && S.crossings.some((c) => c.id === id) && S.step === "app") { S.chat = null; S.sheet = id; S.reporting = false; render(); }
+    return;
+  }
+  const el = e.target.closest("[data-act]");
+  if (el) act(el.dataset.act, el, e);
+});
+document.addEventListener("input", (e) => {
+  const f = e.target.dataset && e.target.dataset.field;
+  if (!f) return;
+  if (f === "rayon") { S.rayon = +e.target.value; const o = $("#rayon-val"); if (o) o.textContent = S.rayon + " " + t("m"); }
+  else S.me[f] = e.target.value;
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "age") { S.age = e.target.checked; const b = $("#go-loc"); if (b) b.disabled = !S.age; }
+  else if (e.target.dataset && e.target.dataset.field === "ville") S.me.ville = e.target.value;
+});
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "composer") return;
+  e.preventDefault();
+  const i = $("#msg"), v = i.value.trim();
+  if (v) { sendMsg(v); i.value = ""; }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) closeSheet(); });
+
+render();
+</script>
+</body>
+</html>
